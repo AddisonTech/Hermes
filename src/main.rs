@@ -3,6 +3,7 @@ use colored::Colorize;
 
 mod api;
 mod client;
+mod clio;
 mod commands;
 mod display;
 mod logger;
@@ -49,6 +50,14 @@ enum Command {
         /// HTTP port for the REST API
         #[arg(long, short, default_value_t = 4000)]
         port: u16,
+
+        /// Clio historian URL to forward readings to (optional)
+        #[arg(long, env = "HERMES_CLIO_URL")]
+        clio: Option<String>,
+
+        /// Source name attached to readings forwarded to Clio
+        #[arg(long, default_value = "hermes")]
+        source: String,
     },
 
     /// Poll OPC-UA nodes and log values to CSV
@@ -65,6 +74,14 @@ enum Command {
         /// Output CSV file path
         #[arg(long, short, default_value = "hermes_log.csv")]
         output: String,
+
+        /// Clio historian URL to forward readings to (optional)
+        #[arg(long, env = "HERMES_CLIO_URL")]
+        clio: Option<String>,
+
+        /// Source name attached to readings forwarded to Clio
+        #[arg(long, default_value = "hermes")]
+        source: String,
     },
 
     /// Browse the OPC-UA server namespace
@@ -90,11 +107,11 @@ async fn main() {
         Command::Poll { endpoint, nodes, interval } => {
             commands::poll::run(endpoint, nodes, interval).await
         }
-        Command::Serve { endpoint, nodes, interval, port } => {
-            commands::serve::run(endpoint, nodes, interval, port).await
+        Command::Serve { endpoint, nodes, interval, port, clio, source } => {
+            commands::serve::run(endpoint, nodes, interval, port, clio, source).await
         }
-        Command::Log { endpoint, nodes, interval, output } => {
-            commands::log::run(endpoint, nodes, interval, output).await
+        Command::Log { endpoint, nodes, interval, output, clio, source } => {
+            commands::log::run(endpoint, nodes, interval, output, clio, source).await
         }
         Command::Browse { endpoint, node, depth } => {
             commands::browse::run(endpoint, node, depth).await

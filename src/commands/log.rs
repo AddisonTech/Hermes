@@ -1,4 +1,5 @@
 use crate::client::OpcClient;
+use crate::clio::ClioForwarder;
 use crate::logger;
 use colored::Colorize;
 use std::time::Duration;
@@ -9,9 +10,16 @@ pub async fn run(
     nodes: Vec<String>,
     interval: f64,
     output: String,
+    clio: Option<String>,
+    source: String,
 ) -> anyhow::Result<()> {
     let client = OpcClient::new(&endpoint);
     println!("{} {}", "logging to:".cyan().bold(), output);
+
+    let forwarder = clio.map(|url| {
+        println!("{} {}", "forwarding to Clio:".cyan().bold(), url);
+        ClioForwarder::new(&url, &source)
+    });
 
     let mut row_count = 0u64;
 
@@ -33,6 +41,12 @@ pub async fn run(
             } else {
                 row_count += 1;
                 print!("\r{} {} rows written", "→".green(), row_count);
+            }
+
+            if let Some(f) = &forwarder {
+                if let Err(e) = f.push_batch(&values).await {
+                    eprintln!("{}", format!("\nClio forward failed: {e}").yellow());
+                }
             }
 
             sleep(Duration::from_secs_f64(interval)).await;

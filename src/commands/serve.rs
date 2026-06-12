@@ -1,5 +1,6 @@
 use crate::api::{self, SharedState};
 use crate::client::OpcClient;
+use crate::clio::ClioForwarder;
 use colored::Colorize;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,6 +13,8 @@ pub async fn run(
     nodes: Vec<String>,
     interval: f64,
     port: u16,
+    clio: Option<String>,
+    source: String,
 ) -> anyhow::Result<()> {
     let state: SharedState = Arc::new(RwLock::new(Default::default()));
 
@@ -25,6 +28,10 @@ pub async fn run(
     let poll_state = state.clone();
     let poll_endpoint = endpoint.clone();
     let poll_nodes = nodes.clone();
+    let forwarder = clio.map(|url| {
+        println!("{} {}", "forwarding to Clio:".cyan().bold(), url);
+        ClioForwarder::new(&url, &source)
+    });
 
     tokio::spawn(async move {
         let client = OpcClient::new(&poll_endpoint);
@@ -46,6 +53,11 @@ pub async fn run(
                 } else {
                     None
                 };
+                if let Some(f) = &forwarder {
+                    if let Err(e) = f.push_batch(&values).await {
+                        eprintln!("{}", format!("Clio forward failed: {e}").yellow());
+                    }
+                }
                 api::update_state(&poll_state, values, err).await;
                 sleep(Duration::from_secs_f64(interval)).await;
 

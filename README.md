@@ -40,6 +40,12 @@ hermes serve --endpoint opc.tcp://localhost:4840 --port 4000 "ns=2;s=Temperature
 hermes log --endpoint opc.tcp://localhost:4840 --interval 5 --output data.csv "ns=2;s=Temperature"
 ```
 
+**Clio forwarding** — `serve` and `log` accept `--clio <url>` (or env `HERMES_CLIO_URL`) to also push every poll cycle to a [Clio](https://github.com/AddisonTech/Clio) historian (tag = node ID, source = `hermes`, override with `--source`). A Clio outage never interrupts polling or logging.
+
+```bash
+hermes log --endpoint opc.tcp://localhost:4840 --output data.csv --clio http://localhost:8010 "ns=2;s=Temperature"
+```
+
 **Browse** — explore the OPC-UA namespace
 
 ```bash
