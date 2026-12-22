@@ -63,7 +63,6 @@ Exposes OPC-UA data as tools for AI agents.
 
 ```bash
 uv sync
-cp config.example.toml config.toml
 ```
 
 ### Configure
@@ -130,25 +129,6 @@ When running `hermes serve`, the following endpoints are available:
 | `GET /nodes` | All node values with last-updated timestamp |
 | `GET /nodes/:node_id` | Single node value |
 | `GET /health` | Server health check |
-
----
-
-## Configuration
-
-Copy `config.example.toml` to `config.toml` and adjust as needed.
-
-```toml
-[server]
-endpoint = "opc.tcp://localhost:4840"
-security_policy = "None"
-security_mode = "None"
-
-[auth]
-method = "anonymous"  # anonymous | username | certificate
-
-[polling]
-interval_secs = 1.0
-```
 
 ---
 
