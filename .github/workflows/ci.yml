@@ -1,0 +1,43 @@
+# Runs the write safety tests and builds the Rust CLI on every push to main
+# and every pull request. Neither job needs an OPC-UA server.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  write-safety:
+    name: Write safety tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install uv
+          uv sync --locked --extra dev
+
+      - name: Test
+        run: uv run --no-sync python -m pytest -v
+
+  rust-build:
+    name: Rust build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: cargo build --release
